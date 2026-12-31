@@ -145,3 +145,14 @@ async def test_top_level_pages_shape():
     response = await request(configured(make_transport(handler)), "POST", "/api/lesson", json={"goal":"x"})
     assert response.status_code == 200
     assert response.json()["pages"] == [{"html": "<p>Direct</p>"}]
+
+
+@pytest.mark.asyncio
+async def test_health_ok():
+    def handler(req):
+        assert req.url.path == "/health"
+        return httpx.Response(200, json={"ok": True})
+    app = configured(make_transport(handler))
+    response = await request(app, "GET", "/api/health")
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "interax_status": 200}
