@@ -102,12 +102,14 @@
         "lesson_gateway.py",
         "lesson_index.html",
         "test_lesson_gateway.py",
-        "STUDIO_GATEWAY.md"
+        "STUDIO_GATEWAY.md",
+        "evidence_bridge.py",
+        "cli.py"
       ],
       "dry_run_command": "python3 -m pytest -q",
       "execute_command": "python3 lesson_gateway.py",
       "safety_class": "local_process",
-      "safety_note": "Loopback-only gateway. Targets Interax Work HTTP API commit 905e1b61b9755439c98855ca504acc2728f3ee9a.",
+      "safety_note": "Loopback-only gateway. Targets Interax Work API 905e1b61b9755439c98855ca504acc2728f3ee9a; optional local evidence uses Apple Cider 5a613ad596a0fb662323187a93a638e64ca7d3ab.",
       "review_roles_required": [
         "review_falsifier",
         "review_attack_validator"
@@ -118,7 +120,7 @@
       ],
       "invariant_notes": [
         "Review roles verify; ENGINE never does.",
-        "Evidence handoff is not wired yet."
+        "Evidence is recorded in the pinned local Apple Cider EvidenceStore; no VERIFIED transition is performed."
       ]
     },
     {
