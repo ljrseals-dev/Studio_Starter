@@ -46,12 +46,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check out pinned Apple Cider evidence store
+        uses: actions/checkout@v4
+        with:
+          repository: ljrseals-dev/apple-cider
+          ref: 5a613ad596a0fb662323187a93a638e64ca7d3ab
+          path: apple-cider
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install isolated gateway dependencies
         run: python -m pip install -r requirements-studio.txt
-      - name: Run gateway tests
+      - name: Run gateway tests against pinned Apple Cider checkout
+        env:
+          APPLE_CIDER_ROOT: ${{ github.workspace }}/apple-cider
         run: python -m pytest -q
       - name: Compile gateway and tests
         run: python -m compileall -q gateway.py lesson_gateway.py cli.py engine test_gateway.py tests
