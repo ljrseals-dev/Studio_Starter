@@ -22,6 +22,10 @@ on:
       - "tests/test_lesson_gateway.py"
       - "requirements-studio.txt"
       - "STUDIO_GATEWAY.md"
+      - "NOTICE"
+      - "licenses/INTERAX-LICENSE"
+      - "licenses/SOURCES.md"
+      - "scripts/fetch_licenses.sh"
       - ".github/workflows/studio-gateway.yml"
 
 permissions:
