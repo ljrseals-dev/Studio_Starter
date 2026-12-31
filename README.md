@@ -22,3 +22,13 @@ Test: `python3 -m unittest discover -s tests -t .`
 - No work orders are created: `run` starts a single apple-cider-run session.
 - Scope lists are declared but not enforced by the runner.
 - apple-cider-agents, RunnerAdapter and CodingAgentAdapter are not wired directly.
+
+
+## Studio lesson gateway (additive)
+
+The existing authenticated ENGINE gateway remains available as `python3 gateway.py`.
+A separate, isolated FastAPI lesson gateway is documented in
+[`STUDIO_GATEWAY.md`](STUDIO_GATEWAY.md). It runs with
+`python3 lesson_gateway.py` and uses its own `lesson_index.html` renderer.
+The proposed Interax `delegations-v1` API is unverified against the pinned Work
+server and is disabled by default; see the contract-status warning before opting in.
