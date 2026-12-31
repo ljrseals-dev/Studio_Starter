@@ -1,7 +1,7 @@
-"""Isolated FastAPI lesson gateway.
+"""FastAPI lesson gateway for the pinned Interax Work HTTP API.
 
-The delegations-v1 route contract is an operator opt-in, not a claim that every
-Interax release implements it. Keep the existing authenticated gateway.py intact.
+The legacy authenticated gateway.py remains untouched except for its exact
+SECURE_COOKIE flag semantics. This service is isolated on port 9001 by default.
 """
 from __future__ import annotations
 
@@ -23,14 +23,14 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 LOG = logging.getLogger("studio.lesson_gateway")
-ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,200}$")
+ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$")
 
 
 @dataclass(frozen=True)
 class Settings:
     interax_url: str = "http://127.0.0.1:8765"
     interax_token: str = ""
-    api_contract: str = "unverified"
+    application: str = ""
     timeout_s: float = 120.0
     poll_interval_s: float = 1.0
 
@@ -39,34 +39,69 @@ class Settings:
         return cls(
             interax_url=os.getenv("INTERAX_WORK_URL", "http://127.0.0.1:8765").rstrip("/"),
             interax_token=os.getenv("INTERAX_TOKEN", ""),
-            api_contract=os.getenv("INTERAX_API_CONTRACT", "unverified"),
+            application=os.getenv("INTERAX_APPLICATION", ""),
             timeout_s=float(os.getenv("DELEGATION_TIMEOUT_S", "120")),
             poll_interval_s=float(os.getenv("POLL_INTERVAL_S", "1")),
         )
 
 
 class LessonRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     goal: str = Field(min_length=1, max_length=20_000)
 
 
 def _valid_id(value: Any, label: str) -> str:
-    if not isinstance(value, (str, int)) or not ID_RE.fullmatch(str(value)):
+    if not isinstance(value, str) or not ID_RE.fullmatch(value):
         raise HTTPException(502, f"Interax returned an invalid {label}")
-    return str(value)
+    return value
 
 
-def _extract_pages(payload: dict[str, Any]) -> list[Any]:
-    result = payload.get("result", payload)
-    if not isinstance(result, dict):
-        raise HTTPException(502, "Interax returned an invalid result object")
-    pages = result.get("pages")
-    if isinstance(pages, list):
-        return pages
-    output = result.get("output")
-    if isinstance(output, dict) and isinstance(output.get("pages"), list):
-        return output["pages"]
-    return []
+def _status_section(markdown: str, name: str) -> Any:
+    pattern = (
+        rf"<!-- interax:{re.escape(name)}:begin -->.*?"
+        rf"```json\s*(.*?)\s*```"
+    )
+    match = re.search(pattern, markdown, re.DOTALL)
+    if match is None:
+        raise HTTPException(502, f"Interax STATUS is missing the {name} section")
+    try:
+        return __import__("json").loads(match.group(1))
+    except ValueError as exc:
+        raise HTTPException(502, f"Interax STATUS has invalid {name} JSON") from exc
+
+
+def _request_state(markdown: str, request_id: str) -> str | None:
+    records = _status_section(markdown, "requests")
+    if not isinstance(records, list):
+        raise HTTPException(502, "Interax STATUS requests section is not a list")
+    record = next(
+        (entry for entry in records if isinstance(entry, dict) and entry.get("request_id") == request_id),
+        None,
+    )
+    if record is None:
+        return None
+    state = record.get("state")
+    return state if isinstance(state, str) else None
+
+
+def _active_pages(markdown: str) -> list[dict[str, Any]]:
+    board = _status_section(markdown, "renderboard")
+    if not isinstance(board, dict) or not isinstance(board.get("pages", []), list):
+        raise HTTPException(502, "Interax STATUS renderboard section is invalid")
+    pages = [
+        page for page in board.get("pages", [])
+        if isinstance(page, dict) and page.get("status", "active") == "active"
+    ]
+    return sorted(pages, key=lambda page: (page.get("index", 0), page.get("pageid", 0)))
+
+
+def _safe_page_path(value: Any) -> str:
+    if not isinstance(value, str) or not value.startswith("renderboard/pages/"):
+        raise HTTPException(502, "Interax returned an invalid Renderboard page path")
+    parts = value.split("/")
+    if any(part in {"", ".", ".."} for part in parts) or "\\" in value or ":" in value:
+        raise HTTPException(502, "Interax returned an invalid Renderboard page path")
+    return value
 
 
 def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
@@ -74,7 +109,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        headers = {"Accept": "application/json"}
+        headers = {"Accept": "application/json, text/markdown"}
         if cfg.interax_token:
             headers["Authorization"] = f"Bearer {cfg.interax_token}"
         app.state.client = httpx.AsyncClient(
@@ -89,7 +124,6 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             await app.state.client.aclose()
 
     app = FastAPI(title="Studio Starter Lesson Gateway", docs_url=None, redoc_url=None, lifespan=lifespan)
-    app.state.settings = cfg
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_: Request, exc: RequestValidationError):
@@ -98,13 +132,6 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
     def client(request: Request) -> httpx.AsyncClient:
         return request.app.state.client
 
-    def require_contract() -> None:
-        if cfg.api_contract != "delegations-v1":
-            raise HTTPException(
-                503,
-                "Interax API contract is unverified; set INTERAX_API_CONTRACT=delegations-v1 only after checking the pinned Work server",
-            )
-
     @app.get("/", response_class=HTMLResponse)
     async def index() -> HTMLResponse:
         path = Path(__file__).with_name("lesson_index.html")
@@ -112,8 +139,6 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
 
     @app.get("/api/health")
     async def health(request: Request) -> JSONResponse:
-        if cfg.api_contract != "delegations-v1":
-            return JSONResponse({"ok": False, "interax_contract": "unverified"}, status_code=503)
         try:
             response = await client(request).get("/health")
             return JSONResponse(
@@ -134,45 +159,71 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             raise HTTPException(502, "Interax returned an invalid response")
         return value
 
+    async def status_text(http: httpx.AsyncClient, session_id: str) -> str:
+        response = await http.get(
+            f"/v1/sessions/{quote(session_id, safe='')}/STATUS.md",
+            headers={"Accept": "text/markdown"},
+        )
+        response.raise_for_status()
+        return response.text
+
+    async def collect_pages(http: httpx.AsyncClient, session_id: str, markdown: str) -> list[dict[str, Any]]:
+        output: list[dict[str, Any]] = []
+        for page in _active_pages(markdown):
+            html = page.get("html")
+            if not isinstance(html, str):
+                relative = _safe_page_path(page.get("html_path"))
+                response = await http.get(
+                    f"/v1/sessions/{quote(session_id, safe='')}/files/{quote(relative, safe='/')}"
+                )
+                response.raise_for_status()
+                html = response.text
+            output.append({
+                "pageid": page.get("pageid"),
+                "title": page.get("title", ""),
+                "html": html,
+            })
+        return output
+
     @app.post("/api/lesson")
     async def lesson(body: LessonRequest, request: Request) -> dict[str, Any]:
-        require_contract()
         http = client(request)
         goal = body.goal.strip()
         if not goal:
             raise HTTPException(400, "goal is required")
         try:
+            create_body = {"application": cfg.application} if cfg.application else {}
             session_payload = await json_response(
-                await http.post("/v1/sessions", json={"goal": goal})
+                await http.post("/v1/sessions", json=create_body)
             )
-            session_id = _valid_id(
-                session_payload.get("id") or session_payload.get("session_id"), "session id"
-            )
+            session_id = _valid_id(session_payload.get("sessionId"), "session id")
             delegation_payload = await json_response(
                 await http.post(
                     f"/v1/sessions/{quote(session_id, safe='')}/delegations",
                     json={"goal": goal},
                 )
             )
-            delegation_id = _valid_id(
-                delegation_payload.get("id") or delegation_payload.get("delegation_id"),
-                "delegation id",
-            )
+            delegation_id = _valid_id(delegation_payload.get("delegationId"), "delegation id")
+
             deadline = time.monotonic() + max(0.1, cfg.timeout_s)
-            result: dict[str, Any] | None = None
+            final_status: str | None = None
+            final_markdown = ""
             while time.monotonic() < deadline:
-                result = await json_response(
-                    await http.get(
-                        f"/v1/sessions/{quote(session_id, safe='')}/delegations/"
-                        f"{quote(delegation_id, safe='')}"
-                    )
-                )
-                status = result.get("status")
-                if status in {"completed", "failed", "cancelled"}:
+                final_markdown = await status_text(http, session_id)
+                final_status = _request_state(final_markdown, delegation_id)
+                if final_status in {"completed", "failed", "cancelled", "superseded"}:
                     break
                 await asyncio.sleep(max(0.01, cfg.poll_interval_s))
             else:
                 raise HTTPException(504, "delegation timed out")
+
+            LOG.info(
+                "lesson delegation session=%s delegation=%s status=%s",
+                session_id, delegation_id, final_status,
+            )
+            if final_status != "completed":
+                raise HTTPException(502, f"delegation ended with status {final_status!r}")
+            pages = await collect_pages(http, session_id, final_markdown)
         except HTTPException:
             raise
         except httpx.TimeoutException as exc:
@@ -184,15 +235,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             LOG.warning("Interax transport failure: %s", type(exc).__name__)
             raise HTTPException(503, "Interax unavailable") from exc
 
-        status = result.get("status") if result else None
-        LOG.info("lesson delegation session=%s delegation=%s status=%s", session_id, delegation_id, status)
-        if status != "completed":
-            raise HTTPException(502, f"delegation ended with status {status!r}")
-        return {
-            "session_id": session_id,
-            "delegation_id": delegation_id,
-            "pages": _extract_pages(result or {}),
-        }
+        return {"session_id": session_id, "delegation_id": delegation_id, "pages": pages}
 
     return app
 
