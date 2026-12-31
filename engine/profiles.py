@@ -25,7 +25,7 @@ PROFILES = [
     _p("studio", "studio_starter_text_course", "ljrseals-dev/Studio_Starter", U, "MIT", RUN, "python3 lesson_gateway.py",
        "text_lesson_gateway_verification", ["lesson_gateway.py", "lesson_index.html", "tests/test_lesson_gateway.py", "STUDIO_GATEWAY.md"],
        "python3 -m pytest -q tests/test_lesson_gateway.py", "python3 lesson_gateway.py", "local_process",
-       "Loopback-only gateway. Interax delegations-v1 contract remains unverified and fails closed by default."),
+       "Loopback-only gateway. Targets Interax Work HTTP API commit 905e1b61b9755439c98855ca504acc2728f3ee9a."),
     _p("coding", "coding_agent_team", "ljrseals-dev/Coding-agent", U, U, "apple-cider-agents", "apple-cider-agents",
        "coding_agent_team_run", ["."], U, U, "container_required", "Never auto-applies patches. Use a container/VM."),
 ]
