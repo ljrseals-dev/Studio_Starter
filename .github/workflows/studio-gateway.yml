@@ -8,6 +8,10 @@ on:
       - "tests/test_lesson_gateway.py"
       - "requirements-studio.txt"
       - "STUDIO_GATEWAY.md"
+      - "NOTICE"
+      - "licenses/INTERAX-LICENSE"
+      - "licenses/SOURCES.md"
+      - "scripts/fetch_licenses.sh"
       - ".github/workflows/studio-gateway.yml"
   push:
     branches:
@@ -37,3 +41,5 @@ jobs:
         run: python -m pytest -q
       - name: Compile gateway and tests
         run: python -m compileall -q gateway.py lesson_gateway.py engine test_gateway.py tests
+      - name: Validate license retrieval script syntax
+        run: bash -n scripts/fetch_licenses.sh
