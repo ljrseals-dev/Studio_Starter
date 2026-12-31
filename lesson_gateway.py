@@ -6,6 +6,7 @@ SECURE_COOKIE flag semantics. This service is isolated on port 9001 by default.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import re
@@ -65,7 +66,7 @@ def _status_section(markdown: str, name: str) -> Any:
     if match is None:
         raise HTTPException(502, f"Interax STATUS is missing the {name} section")
     try:
-        return __import__("json").loads(match.group(1))
+        return json.loads(match.group(1))
     except ValueError as exc:
         raise HTTPException(502, f"Interax STATUS has invalid {name} JSON") from exc
 
