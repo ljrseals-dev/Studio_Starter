@@ -103,6 +103,7 @@ def test_rejects_symlink_artifacts(tmp_path):
 
 
 def test_requires_explicit_pinned_apple_cider_checkout(tmp_path):
+    (tmp_path / "x").write_text("artifact")
     with pytest.raises(GapError, match="APPLE_CIDER_ROOT"):
         submit_artifact_hashes_to_apple_cider(
             "WO-1", ["x"], tmp_path,
