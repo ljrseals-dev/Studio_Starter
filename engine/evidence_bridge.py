@@ -67,12 +67,19 @@ def _load_pinned_store(root_value: str | Path | None):
     return factory
 
 
+def _reject_symlink_ancestors(path: Path, label: str) -> None:
+    for component in (path, *path.parents):
+        if component.is_symlink():
+            raise GapError(f"{label} must not traverse symlink paths")
+
+
 def _absolute_path(value: str | Path | None, label: str) -> Path:
     if not value:
         raise GapError(f"{label} must be explicitly configured")
     path = Path(value).expanduser()
     if not path.is_absolute():
         raise GapError(f"{label} must be an absolute path")
+    _reject_symlink_ancestors(path, label)
     return path
 
 
@@ -116,9 +123,9 @@ def _read_artifacts(workspace: str | Path, artifact_paths: list[str]) -> list[tu
 
 def _write_blob(blob_root: Path, digest: str, payload: bytes) -> Path:
     blob = blob_root / "sha256" / digest[:2] / digest
+    _reject_symlink_ancestors(blob.parent, "Evidence blob storage")
     blob.parent.mkdir(parents=True, exist_ok=True)
-    if blob.is_symlink() or blob.parent.is_symlink() or blob.parent.parent.is_symlink():
-        raise GapError("Evidence blob storage must not contain symlink paths")
+    _reject_symlink_ancestors(blob, "Evidence blob storage")
     if blob.exists():
         if not blob.is_file() or hashlib.sha256(blob.read_bytes()).hexdigest() != digest:
             raise GapError(f"Existing content-addressed blob failed integrity check: {digest}")
@@ -164,12 +171,13 @@ def submit_artifact_hashes_to_apple_cider(
     root = apple_cider_root or os.getenv("APPLE_CIDER_ROOT")
     factory = store_factory or _load_pinned_store(root)
 
+    _reject_symlink_ancestors(database.parent, "Evidence database parent")
+    _reject_symlink_ancestors(blobs, "Evidence blob directory")
     database.parent.mkdir(parents=True, exist_ok=True)
     if database.exists() and database.is_symlink():
         raise GapError("Evidence database path must not be a symlink")
     blobs.mkdir(parents=True, exist_ok=True)
-    if blobs.is_symlink():
-        raise GapError("Evidence blob directory must not be a symlink")
+    _reject_symlink_ancestors(blobs, "Evidence blob directory")
 
     snapshots = [
         (relative, _write_blob(blobs, digest, payload), digest)
