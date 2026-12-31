@@ -12,6 +12,11 @@ on:
       - "licenses/INTERAX-LICENSE"
       - "licenses/SOURCES.md"
       - "scripts/fetch_licenses.sh"
+      - "engine/evidence_bridge.py"
+      - "engine/profiles.py"
+      - "config/engine.json"
+      - "cli.py"
+      - "tests/test_evidence_bridge.py"
       - ".github/workflows/studio-gateway.yml"
   push:
     branches:
@@ -44,6 +49,6 @@ jobs:
       - name: Run gateway tests
         run: python -m pytest -q
       - name: Compile gateway and tests
-        run: python -m compileall -q gateway.py lesson_gateway.py engine test_gateway.py tests
+        run: python -m compileall -q gateway.py lesson_gateway.py cli.py engine test_gateway.py tests
       - name: Validate license retrieval script syntax
         run: bash -n scripts/fetch_licenses.sh
