@@ -1,4 +1,153 @@
-{"maggots":   {"entry":"apple-cider-run","cider_config":"config/plumb.json","executables":["python3"],"scope":["maggots","tests","examples"]},
- "studio":    {"entry":"apple-cider-run","cider_config":"config/plumb.json","executables":["python3"],"scope":["gateway.py","index.html","test_gateway.py"]},
- "paperweight":{"entry":"apple-cider-run","cider_config":"config/plumb.json","executables":["python3"],"scope":["src","tests"]},
- "northstar": {"entry":"apple-cider-northstar","scope":["."]}}
+{
+ "profiles": [
+  {
+   "key": "maggots",
+   "id": "maggots_v3_local_job",
+   "repo": "ljrseals-dev/maggots-v3",
+   "repo_status": "PINNED",
+   "license": "MIT",
+   "entry": "apple-cider-run",
+   "entrypoint": "maggots",
+   "work_order_type": "local_job_run",
+   "scope_allow_list": [
+    "maggots",
+    "tests",
+    "examples"
+   ],
+   "dry_run_command": "maggots jobs list",
+   "execute_command": "maggots jobs submit {job} {payload}",
+   "safety_class": "container_required",
+   "safety_note": "Use a disposable container/VM.",
+   "review_roles_required": [
+    "review_falsifier",
+    "review_attack_validator"
+   ],
+   "cider_config": "config/plumb.json",
+   "executables": [
+    "python3"
+   ],
+   "invariant_notes": [
+    "Review roles verify; ENGINE never does.",
+    "Evidence handoff is not wired yet."
+   ]
+  },
+  {
+   "key": "paperweight",
+   "id": "paperweight_speech_to_form",
+   "repo": "ljrseals-dev/Paperweight",
+   "repo_status": "UNRESOLVED",
+   "license": "MIT",
+   "entry": "apple-cider-run",
+   "entrypoint": "paperweight",
+   "work_order_type": "speech_to_form_draft",
+   "scope_allow_list": [
+    "examples"
+   ],
+   "dry_run_command": "UNRESOLVED",
+   "execute_command": "UNRESOLVED",
+   "safety_class": "container_required",
+   "safety_note": "Drafting aid only; never submits. Use a container/VM.",
+   "review_roles_required": [
+    "review_falsifier",
+    "review_attack_validator"
+   ],
+   "cider_config": "config/plumb.json",
+   "executables": [
+    "python3"
+   ],
+   "invariant_notes": [
+    "Review roles verify; ENGINE never does.",
+    "Evidence handoff is not wired yet."
+   ]
+  },
+  {
+   "key": "northstar",
+   "id": "northstar_host_build",
+   "repo": "ljrseals-dev/Northstar",
+   "repo_status": "PINNED",
+   "license": "MIT",
+   "entry": "apple-cider-northstar",
+   "entrypoint": "apple-cider-northstar",
+   "work_order_type": "host_build_run",
+   "scope_allow_list": [
+    "."
+   ],
+   "dry_run_command": "apple-cider-northstar --workspace ../Northstar",
+   "execute_command": "apple-cider-northstar --workspace ../Northstar --execute",
+   "safety_class": "container_required",
+   "safety_note": "Not OS isolation; use a disposable container/VM.",
+   "review_roles_required": [
+    "review_falsifier",
+    "review_attack_validator"
+   ],
+   "cider_config": "config/plumb.json",
+   "executables": [
+    "python3"
+   ],
+   "invariant_notes": [
+    "Review roles verify; ENGINE never does.",
+    "Evidence handoff is not wired yet."
+   ]
+  },
+  {
+   "key": "studio",
+   "id": "studio_starter_text_course",
+   "repo": "UNRESOLVED",
+   "repo_status": "UNRESOLVED",
+   "license": "MIT",
+   "entry": "apple-cider-run",
+   "entrypoint": "python3 gateway.py",
+   "work_order_type": "text_course_app_verification",
+   "scope_allow_list": [
+    "gateway.py",
+    "index.html",
+    "test_gateway.py"
+   ],
+   "dry_run_command": "python3 test_gateway.py",
+   "execute_command": "python3 gateway.py",
+   "safety_class": "container_required",
+   "safety_note": "Remote not pinned. Use a container/VM.",
+   "review_roles_required": [
+    "review_falsifier",
+    "review_attack_validator"
+   ],
+   "cider_config": "config/plumb.json",
+   "executables": [
+    "python3"
+   ],
+   "invariant_notes": [
+    "Review roles verify; ENGINE never does.",
+    "Evidence handoff is not wired yet."
+   ]
+  },
+  {
+   "key": "coding",
+   "id": "coding_agent_team",
+   "repo": "ljrseals-dev/Coding-agent",
+   "repo_status": "UNRESOLVED",
+   "license": "UNRESOLVED",
+   "entry": "apple-cider-agents",
+   "entrypoint": "apple-cider-agents",
+   "work_order_type": "coding_agent_team_run",
+   "scope_allow_list": [
+    "."
+   ],
+   "dry_run_command": "UNRESOLVED",
+   "execute_command": "UNRESOLVED",
+   "safety_class": "container_required",
+   "safety_note": "Never auto-applies patches. Use a container/VM.",
+   "review_roles_required": [
+    "review_falsifier",
+    "review_attack_validator"
+   ],
+   "cider_config": "config/plumb.json",
+   "executables": [
+    "python3"
+   ],
+   "invariant_notes": [
+    "Review roles verify; ENGINE never does.",
+    "Evidence handoff is not wired yet."
+   ]
+  }
+ ]
+}
