@@ -138,18 +138,16 @@ def test_integrates_with_real_pinned_apple_cider_store(tmp_path):
         blob_dir=blob_dir,
     )
 
-    from evidence.store import EvidenceStore
+    import sqlite3
 
-    store = EvidenceStore(str(db))
-    try:
-        record = result["evidence"][0]
-        manifest_record = store.manifest()[record["evidence_id"]]
-        expected = hashlib.sha256(artifact_bytes).hexdigest()
-        assert store.exists(record["evidence_id"])
-        assert manifest_record["sha256"] == expected
-        assert manifest_record["payload_ref"] == record["payload_ref"]
-        assert Path(record["payload_ref"]).read_bytes() == artifact_bytes
-        assert result["verification"] == "content_hash_recorded_not_truth_verified"
-        assert result["work_order_transition"] == "not_performed"
-    finally:
-        store.conn.close()
+    record = result["evidence"][0]
+    expected = hashlib.sha256(artifact_bytes).hexdigest()
+    with sqlite3.connect(db) as connection:
+        row = connection.execute(
+            "SELECT sha256, payload_ref FROM evidence WHERE evidence_id = ?",
+            (record["evidence_id"],),
+        ).fetchone()
+    assert row == (expected, record["payload_ref"])
+    assert Path(record["payload_ref"]).read_bytes() == artifact_bytes
+    assert result["verification"] == "content_hash_recorded_not_truth_verified"
+    assert result["work_order_transition"] == "not_performed"
