@@ -61,7 +61,11 @@ jobs:
       - name: Run gateway tests against pinned Apple Cider checkout
         env:
           APPLE_CIDER_ROOT: ${{ github.workspace }}/apple-cider
-        run: python -m pytest -q
+        run: python -m pytest -q --ignore=apple-cider
+      - name: Run Apple Cider's own EvidenceStore tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}/apple-cider
+        run: python -m pytest -q apple-cider/tests/test_evidence.py
       - name: Compile gateway and tests
         run: python -m compileall -q gateway.py lesson_gateway.py cli.py engine test_gateway.py tests
       - name: Validate license retrieval script syntax
