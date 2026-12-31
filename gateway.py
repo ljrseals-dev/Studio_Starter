@@ -44,7 +44,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
         if cookie:
-            secure = "; Secure" if os.environ.get("SECURE_COOKIE") else ""
+            secure = "; Secure" if os.environ.get("SECURE_COOKIE") == "1" else ""
             self.send_header("Set-Cookie", f"t={cookie}; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800{secure}")
         self.end_headers()
         self.wfile.write(raw)
