@@ -81,8 +81,25 @@ Interax server, credentials, model provider, or network access.
   termination is added.
 - `SECURE_COOKIE=1` affects only cookies issued by the legacy gateway; it
   does not enable HTTPS.
-- This gateway does not submit evidence to Apple Cider or mark work orders
-  VERIFIED. The Apple Cider evidence endpoint/schema remains unconfirmed.
+- The optional ENGINE evidence command uses Apple Cider's local
+  `evidence.store.EvidenceStore` API at commit
+  `5a613ad596a0fb662323187a93a638e64ca7d3ab`. This is a local SQLite store,
+  not an HTTP endpoint. The bridge requires a clean checkout at that exact
+  commit, snapshots each artifact into an immutable SHA-256 blob directory,
+  and records the blob reference. It does not attach a review result or mark
+  any work order VERIFIED.
+- Configure the optional evidence bridge with absolute paths:
+
+```bash
+export APPLE_CIDER_ROOT=/absolute/path/to/apple-cider
+export APPLE_CIDER_EVIDENCE_DB=/absolute/path/to/evidence.sqlite3
+export APPLE_CIDER_EVIDENCE_BLOB_DIR=/absolute/path/to/evidence-blobs
+python3 cli.py evidence WO-123 --workspace . --artifact build.log --artifact test-report.txt
+```
+
+- Missing artifacts, unsafe paths, a dirty/unpinned Apple Cider evidence
+  module, or failed hash verification stop the operation. The bridge does not
+  silently skip files. `status` and `review` CLI commands remain unavailable.
 - Interax's MIT license is retained at `licenses/INTERAX-LICENSE`; provenance
   is recorded in `licenses/SOURCES.md` and refreshed from the pinned commit
   with `bash scripts/fetch_licenses.sh`. No OpenAI Agents SDK or VoiceMem
