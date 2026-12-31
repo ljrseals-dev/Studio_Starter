@@ -1,0 +1,39 @@
+name: Studio lesson gateway checks
+
+on:
+  pull_request:
+    paths:
+      - "lesson_gateway.py"
+      - "lesson_index.html"
+      - "tests/test_lesson_gateway.py"
+      - "requirements-studio.txt"
+      - "STUDIO_GATEWAY.md"
+      - ".github/workflows/studio-gateway.yml"
+  push:
+    branches:
+      - "studio-starter/interax-lesson-gateway-001"
+    paths:
+      - "lesson_gateway.py"
+      - "lesson_index.html"
+      - "tests/test_lesson_gateway.py"
+      - "requirements-studio.txt"
+      - "STUDIO_GATEWAY.md"
+      - ".github/workflows/studio-gateway.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install isolated gateway dependencies
+        run: python -m pip install -r requirements-studio.txt
+      - name: Run gateway tests
+        run: python -m pytest -q tests/test_lesson_gateway.py
+      - name: Compile gateway and tests
+        run: python -m compileall -q lesson_gateway.py tests/test_lesson_gateway.py

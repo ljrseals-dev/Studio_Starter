@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio Starter — Lessons</title>
+<style>
+:root{color-scheme:light dark;font:16px system-ui,sans-serif}
+body{max-width:960px;margin:2rem auto;padding:0 1rem}
+textarea,button{font:inherit;box-sizing:border-box;width:100%;padding:.8rem;margin:.4rem 0}
+textarea{min-height:8rem}button{cursor:pointer}
+#error{color:#c33;white-space:pre-wrap}#status{min-height:1.5em}
+.lesson-page{margin:1.2rem 0;padding:.6rem;border:1px solid #888;border-radius:.4rem}
+iframe{display:block;width:100%;min-height:28rem;border:1px solid #888;background:white}
+</style>
+</head>
+<body>
+<main>
+<h1>Studio Starter</h1>
+<p>Describe the text lesson you want to generate.</p>
+<form id="lesson-form">
+<label for="goal">Lesson goal</label>
+<textarea id="goal" maxlength="20000" required placeholder="Explain the topic and intended learner level…"></textarea>
+<button id="submit" type="submit">Generate lesson</button>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+<p id="error" role="alert"></p>
+<section id="pages" aria-label="Generated lesson pages"></section>
+</main>
+<script>
+"use strict";
+const form=document.getElementById("lesson-form");
+const goal=document.getElementById("goal");
+const button=document.getElementById("submit");
+const statusNode=document.getElementById("status");
+const errorNode=document.getElementById("error");
+const pagesNode=document.getElementById("pages");
+form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  errorNode.textContent="";
+  pagesNode.replaceChildren();
+  button.disabled=true;
+  statusNode.textContent="Generating lesson…";
+  try{
+    const response=await fetch("/api/lesson",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({goal:goal.value})
+    });
+    const payload=await response.json();
+    if(!response.ok) throw new Error(payload.detail||"Lesson generation failed");
+    if(!Array.isArray(payload.pages)) throw new Error("The gateway returned an invalid pages list");
+    payload.pages.forEach((page,index)=>{
+      const section=document.createElement("section");
+      section.className="lesson-page";
+      const heading=document.createElement("h2");
+      heading.textContent="Page "+(index+1);
+      const frame=document.createElement("iframe");
+      frame.setAttribute("sandbox","allow-scripts");
+      const html=typeof page==="string"?page:
+        (page&&typeof page.html==="string"?page.html:
+        (page&&typeof page.content==="string"?page.content:""));
+      frame.srcdoc=html;
+      section.append(heading,frame);
+      pagesNode.append(section);
+    });
+    statusNode.textContent="Lesson ready.";
+  }catch(error){
+    statusNode.textContent="";
+    errorNode.textContent=error instanceof Error?error.message:"Unexpected error";
+  }finally{
+    button.disabled=false;
+  }
+});
+</script>
+</body>
+</html>
