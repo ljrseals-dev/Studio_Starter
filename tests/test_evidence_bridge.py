@@ -110,3 +110,46 @@ def test_requires_explicit_pinned_apple_cider_checkout(tmp_path):
             db_path=tmp_path / "evidence.sqlite3",
             blob_dir=tmp_path / "blobs",
         )
+
+
+def test_integrates_with_real_pinned_apple_cider_store(tmp_path):
+    import os
+    from pathlib import Path
+
+    apple_cider_root = os.environ.get("APPLE_CIDER_ROOT")
+    if not apple_cider_root:
+        pytest.skip("CI supplies the pinned Apple Cider checkout")
+    root = Path(apple_cider_root)
+    assert (root / "evidence" / "store.py").is_file()
+
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    artifact_bytes = b"real Apple Cider EvidenceStore integration"
+    (workspace / "build.log").write_bytes(artifact_bytes)
+    db = tmp_path / "apple-cider" / "evidence.sqlite3"
+    blob_dir = tmp_path / "evidence-blobs"
+
+    result = submit_artifact_hashes_to_apple_cider(
+        "WO-REAL-STORE",
+        ["build.log"],
+        workspace,
+        apple_cider_root=root,
+        db_path=db,
+        blob_dir=blob_dir,
+    )
+
+    from evidence.store import EvidenceStore
+
+    store = EvidenceStore(str(db))
+    try:
+        record = result["evidence"][0]
+        manifest_record = store.manifest()[record["evidence_id"]]
+        expected = hashlib.sha256(artifact_bytes).hexdigest()
+        assert store.exists(record["evidence_id"])
+        assert manifest_record["sha256"] == expected
+        assert manifest_record["payload_ref"] == record["payload_ref"]
+        assert Path(record["payload_ref"]).read_bytes() == artifact_bytes
+        assert result["verification"] == "content_hash_recorded_not_truth_verified"
+        assert result["work_order_transition"] == "not_performed"
+    finally:
+        store.conn.close()
