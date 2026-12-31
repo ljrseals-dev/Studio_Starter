@@ -62,12 +62,14 @@ Open <http://127.0.0.1:9001>. Override the port with
 ## Tests
 
 ```bash
-python -m pytest -q tests/test_lesson_gateway.py
-python -m compileall -q lesson_gateway.py tests/test_lesson_gateway.py
+python -m pytest -q
+python -m compileall -q gateway.py lesson_gateway.py cli.py engine test_gateway.py tests
 ```
 
-Tests use an in-process HTTPX mock transport. They do not require a live
-Interax server, credentials, model provider, or network access.
+Gateway tests use an in-process HTTPX mock transport. The evidence bridge
+also has a CI integration test that checks out Apple Cider at the pinned
+commit and writes to a temporary local SQLite database. No live Interax
+server, model provider, or network access is required by the test suite.
 
 ## Security and limits
 
