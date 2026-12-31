@@ -30,5 +30,7 @@ The existing authenticated ENGINE gateway remains available as `python3 gateway.
 A separate, isolated FastAPI lesson gateway is documented in
 [`STUDIO_GATEWAY.md`](STUDIO_GATEWAY.md). It runs with
 `python3 lesson_gateway.py` and uses its own `lesson_index.html` renderer.
-The proposed Interax `delegations-v1` API is unverified against the pinned Work
-server and is disabled by default; see the contract-status warning before opting in.
+The lesson gateway targets the verified Interax Work HTTP API at commit
+`905e1b61b9755439c98855ca504acc2728f3ee9a`, polling the session STATUS
+projection for delegation completion. See `STUDIO_GATEWAY.md` for the pinned
+route contract and run instructions.
