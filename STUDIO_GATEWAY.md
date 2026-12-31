@@ -83,6 +83,10 @@ Interax server, credentials, model provider, or network access.
   does not enable HTTPS.
 - This gateway does not submit evidence to Apple Cider or mark work orders
   VERIFIED. The Apple Cider evidence endpoint/schema remains unconfirmed.
+- Interax's MIT license is retained at `licenses/INTERAX-LICENSE`; provenance
+  is recorded in `licenses/SOURCES.md` and refreshed from the pinned commit
+  with `bash scripts/fetch_licenses.sh`. No OpenAI Agents SDK or VoiceMem
+  code is bundled by this gateway.
 - Voice remains separate. If separately configured in Interax, the requested
   turn settings are:
 
