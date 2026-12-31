@@ -125,7 +125,8 @@ def _write_blob(blob_root: Path, digest: str, payload: bytes) -> Path:
         return blob
 
     try:
-        with blob.open("xb") as stream:
+        descriptor = os.open(blob, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o444)
+        with os.fdopen(descriptor, "wb") as stream:
             stream.write(payload)
             stream.flush()
             os.fsync(stream.fileno())
