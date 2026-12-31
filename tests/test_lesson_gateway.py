@@ -98,6 +98,13 @@ async def test_missing_ids_and_invalid_upstream_json():
     response = await request(configured(make_transport(no_session)), "POST", "/api/lesson", json={"goal":"x"})
     assert response.status_code == 502
 
+    def no_delegation(req):
+        if req.url.path == "/v1/sessions":
+            return httpx.Response(200, json={"id": "s1"})
+        return httpx.Response(200, json={})
+    response = await request(configured(make_transport(no_delegation)), "POST", "/api/lesson", json={"goal":"x"})
+    assert response.status_code == 502
+
     def bad_json(req):
         return httpx.Response(200, content=b"not-json")
     response = await request(configured(make_transport(bad_json)), "POST", "/api/lesson", json={"goal":"x"})
@@ -125,3 +132,16 @@ async def test_bad_request_and_health_contract_unknown():
     unknown = create_app(Settings(api_contract="unverified"))
     response = await request(unknown, "GET", "/api/health")
     assert response.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_top_level_pages_shape():
+    def handler(req):
+        if req.url.path == "/v1/sessions":
+            return httpx.Response(200, json={"id": "s2"})
+        if req.url.path.endswith("/delegations"):
+            return httpx.Response(200, json={"id": "d2"})
+        return httpx.Response(200, json={"status": "completed", "pages": [{"html": "<p>Direct</p>"}]})
+    response = await request(configured(make_transport(handler)), "POST", "/api/lesson", json={"goal":"x"})
+    assert response.status_code == 200
+    assert response.json()["pages"] == [{"html": "<p>Direct</p>"}]
