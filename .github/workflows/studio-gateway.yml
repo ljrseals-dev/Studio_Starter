@@ -31,6 +31,11 @@ on:
       - "licenses/INTERAX-LICENSE"
       - "licenses/SOURCES.md"
       - "scripts/fetch_licenses.sh"
+      - "engine/evidence_bridge.py"
+      - "engine/profiles.py"
+      - "config/engine.json"
+      - "cli.py"
+      - "tests/test_evidence_bridge.py"
       - ".github/workflows/studio-gateway.yml"
 
 permissions:
