@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 
@@ -35,10 +37,10 @@ def status_md(request_state="completed", request_id="d1", html="<h1>Lesson</h1>"
     }]}
     return (
         "<!-- interax:requests:begin -->\n## requests\n```json\n"
-        + __import__("json").dumps(requests)
+        + json.dumps(requests)
         + "\n```\n<!-- interax:requests:end -->\n"
         + "<!-- interax:renderboard:begin -->\n## renderboard\n```json\n"
-        + __import__("json").dumps(renderboard)
+        + json.dumps(renderboard)
         + "\n```\n<!-- interax:renderboard:end -->\n"
     )
 
