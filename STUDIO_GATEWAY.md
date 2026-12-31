@@ -27,7 +27,7 @@ export INTERAX_API_CONTRACT=delegations-v1
 python3 lesson_gateway.py
 ```
 
-Open <http://127.0.0.1:9000>. Do not set the opt-in merely to suppress the
+Open <http://127.0.0.1:9001>. The legacy authenticated gateway continues to use port 9000; override with `STUDIO_LESSON_PORT` if needed. Do not set the opt-in merely to suppress the
 warning; it is an assertion by the operator that the deployed server matches
 the tested contract.
 
