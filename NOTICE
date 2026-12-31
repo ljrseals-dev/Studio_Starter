@@ -1,2 +1,1 @@
-Built on Interax (https://github.com/Open-Interaction-Lab/Interax), MIT License.
-Not endorsed by Open-Interaction-Lab. License texts are in licenses/.
+Depends on ljrseals-dev/apple-cider (not vendored). Its license and notices apply to it.

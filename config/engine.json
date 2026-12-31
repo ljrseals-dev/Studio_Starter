@@ -1,0 +1,4 @@
+{"maggots":   {"entry":"apple-cider-run","cider_config":"config/plumb.json","executables":["python3"],"scope":["maggots","tests","examples"]},
+ "studio":    {"entry":"apple-cider-run","cider_config":"config/plumb.json","executables":["python3"],"scope":["gateway.py","index.html","test_gateway.py"]},
+ "paperweight":{"entry":"apple-cider-run","cider_config":"config/plumb.json","executables":["python3"],"scope":["src","tests"]},
+ "northstar": {"entry":"apple-cider-northstar","scope":["."]}}

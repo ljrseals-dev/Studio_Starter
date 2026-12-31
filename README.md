@@ -1,10 +1,24 @@
-# Studio starter (text lessons over Interax Work)
-1. In Interax: export INTERAX_TOKEN=<long random>, run `python -m interax_work.harness` (port 8765).
-2. Here: export the same INTERAX_TOKEN, run `python3 gateway.py`, open http://127.0.0.1:9000
-3. Voice (separate, not included here): in interax.toml set
-   [turn]
-   eot = "smartturn"
-   barge_in = "lexicon"
-Not included: billing, voice UI, rate limits, HTTPS (set SECURE_COOKIE=1 behind TLS).
-The board shows each page's HTML only; live item updates need interax_sdk's renderer.
-Test: python3 test_gateway.py
+# ENGINE
+A facade over apple-cider. Targets commit 5a613ad596a0fb662323187a93a638e64ca7d3ab
+(taken from Northstar PR #12; check it is still current).
+
+## Invariants
+1. Conductor never performs research work and never receives full specialist reasoning traces.
+2. Only `review_falsifier` / `review_attack_validator` may transition a work order to `VERIFIED`.
+3. Both falsification paths must return `PASS` before verification is allowed.
+4. Evidence is append-only and content-addressed (SHA-256).
+5. Scope is an explicit allow-list; expansion requires a new declaration.
+6. Zero telemetry.
+
+**Not a sandbox:** use a disposable container/VM for any `--execute` run.
+
+## Use
+Install apple-cider, set APPLE_CIDER_HOME to its checkout, then:
+`python3 cli.py run maggots "run the tests" --workspace ../maggots-v3 [--execute]`
+Test: `python3 -m unittest discover -s tests -t .`
+
+## Gaps (not implemented)
+- status, evidence, review: exit with GAP. Evidence handoff is not wired.
+- No work orders are created: `run` starts a single apple-cider-run session.
+- Scope lists are declared but not enforced by the runner.
+- apple-cider-agents, RunnerAdapter and CodingAgentAdapter are not wired directly.
