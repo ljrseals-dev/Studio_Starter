@@ -18,3 +18,16 @@ class T(unittest.TestCase):
         self.assertTrue(review_guard.may_surface_done(dict.fromkeys(review_guard.ROLES, "PASS")))
     def test_gaps(self):
         self.assertEqual(cli.main(["review", "WO-1"]), 2)
+
+    def test_review_guard_rejects_malformed_and_conflicting_records(self):
+        good = [
+            {"role": "review_falsifier", "result": "PASS"},
+            {"role": "review_attack_validator", "result": "PASS"},
+        ]
+        self.assertTrue(review_guard.can_verify({}, good))
+        self.assertFalse(review_guard.can_verify({}, good + [
+            {"role": "review_falsifier", "result": "FAIL"}
+        ]))
+        self.assertFalse(review_guard.can_verify({}, good + [None]))
+        self.assertFalse(review_guard.can_verify({}, None))
+        self.assertFalse(review_guard.may_surface_done(None))
