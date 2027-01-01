@@ -1,4 +1,3 @@
-import asyncio
 import json
 
 import httpx
@@ -23,7 +22,6 @@ def configured(transport, **overrides):
     values = dict(
         interax_url="http://interax.test",
         interax_token="test-token",
-        api_contract="delegations-v1",
         timeout_s=0.15,
         poll_interval_s=0.001,
     )
@@ -31,48 +29,80 @@ def configured(transport, **overrides):
     return create_app(Settings(**values), transport=transport)
 
 
+def status_md(request_state="completed", request_id="d1", html="<h1>Lesson</h1>"):
+    requests = [{"request_id": request_id, "state": request_state}]
+    renderboard = {"enabled": True, "mode": "single", "pages": [{
+        "pageid": 0, "index": 0, "status": "active", "title": "Lesson",
+        "html_path": "renderboard/pages/page-0.html", "html": html,
+    }]}
+    return (
+        "<!-- interax:requests:begin -->\n## requests\n```json\n"
+        + json.dumps(requests)
+        + "\n```\n<!-- interax:requests:end -->\n"
+        + "<!-- interax:renderboard:begin -->\n## renderboard\n```json\n"
+        + json.dumps(renderboard)
+        + "\n```\n<!-- interax:renderboard:end -->\n"
+    )
+
+
 @pytest.mark.asyncio
-async def test_contract_disabled_fails_closed():
-    app = create_app(Settings(api_contract="unverified"))
-    response = await request(app, "POST", "/api/lesson", json={"goal": "teach fractions"})
+async def test_health_ok():
+    app = configured(make_transport(lambda req: httpx.Response(200, json={"status": "ready"})))
+    response = await request(app, "GET", "/api/health")
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "interax_status": 200}
+
+
+@pytest.mark.asyncio
+async def test_health_down():
+    app = configured(make_transport(lambda req: httpx.Response(503, json={"error": "down"})))
+    response = await request(app, "GET", "/api/health")
     assert response.status_code == 503
-    assert "unverified" in response.json()["detail"]
 
 
 @pytest.mark.asyncio
-async def test_successful_lesson_and_both_page_shapes():
+async def test_successful_work_api_flow_and_auth_header():
     calls = []
+    status_calls = 0
+
     def handler(req):
+        nonlocal status_calls
         calls.append(req)
         if req.url.path == "/v1/sessions":
-            return httpx.Response(200, json={"session_id": "s-1"})
-        if req.url.path == "/v1/sessions/s-1/delegations":
-            return httpx.Response(200, json={"delegation_id": "d-1"})
-        if req.url.path.endswith("/d-1"):
-            return httpx.Response(200, json={"status": "completed", "result": {
-                "output": {"pages": [{"html": "<h1>One</h1>"}, {"html": "<p>Two</p>"}]}
-            }})
+            assert req.method == "POST"
+            assert req.read() == b"{}"
+            return httpx.Response(201, json={"sessionId": "s1"})
+        if req.url.path == "/v1/sessions/s1/delegations":
+            assert req.method == "POST"
+            assert req.read() == b'{"goal":"Teach fractions"}'
+            return httpx.Response(202, json={"delegationId": "d1"})
+        if req.url.path == "/v1/sessions/s1/STATUS.md":
+            status_calls += 1
+            state = "processing" if status_calls == 1 else "completed"
+            return httpx.Response(200, text=status_md(state))
         return httpx.Response(404)
+
     app = configured(make_transport(handler))
-    response = await request(app, "POST", "/api/lesson", json={"goal": "teach fractions"})
+    response = await request(app, "POST", "/api/lesson", json={"goal": " Teach fractions "})
     assert response.status_code == 200
-    assert response.json()["session_id"] == "s-1"
-    assert response.json()["delegation_id"] == "d-1"
-    assert len(response.json()["pages"]) == 2
-    assert len(calls) == 3
-    assert all(c.headers.get("authorization") == "Bearer test-token" for c in calls)
+    assert response.json() == {
+        "session_id": "s1", "delegation_id": "d1",
+        "pages": [{"pageid": 0, "title": "Lesson", "html": "<h1>Lesson</h1>"}],
+    }
+    assert status_calls == 2
+    assert all(call.headers.get("authorization") == "Bearer test-token" for call in calls)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("status", ["failed", "cancelled"])
-async def test_terminal_non_success_is_502(status):
+@pytest.mark.parametrize("state", ["failed", "cancelled", "superseded"])
+async def test_non_success_terminal_states_are_502(state):
     def handler(req):
         if req.url.path == "/v1/sessions":
-            return httpx.Response(200, json={"id": "s1"})
+            return httpx.Response(201, json={"sessionId": "s1"})
         if req.url.path.endswith("/delegations"):
-            return httpx.Response(200, json={"id": "d1"})
-        return httpx.Response(200, json={"status": status})
-    response = await request(configured(make_transport(handler)), "POST", "/api/lesson", json={"goal":"x"})
+            return httpx.Response(202, json={"delegationId": "d1"})
+        return httpx.Response(200, text=status_md(state))
+    response = await request(configured(make_transport(handler)), "POST", "/api/lesson", json={"goal": "x"})
     assert response.status_code == 502
 
 
@@ -80,68 +110,72 @@ async def test_terminal_non_success_is_502(status):
 async def test_timeout():
     def handler(req):
         if req.url.path == "/v1/sessions":
-            return httpx.Response(200, json={"id": "s1"})
+            return httpx.Response(201, json={"sessionId": "s1"})
         if req.url.path.endswith("/delegations"):
-            return httpx.Response(200, json={"id": "d1"})
-        return httpx.Response(200, json={"status": "running"})
+            return httpx.Response(202, json={"delegationId": "d1"})
+        return httpx.Response(200, text=status_md("processing"))
     response = await request(
         configured(make_transport(handler), timeout_s=0.001, poll_interval_s=0.01),
-        "POST", "/api/lesson", json={"goal":"x"}
+        "POST", "/api/lesson", json={"goal": "x"}
     )
     assert response.status_code == 504
 
 
 @pytest.mark.asyncio
-async def test_missing_ids_and_invalid_upstream_json():
-    def no_session(req):
-        return httpx.Response(200, json={})
-    response = await request(configured(make_transport(no_session)), "POST", "/api/lesson", json={"goal":"x"})
+async def test_missing_session_and_delegation_ids():
+    def no_session_id(req):
+        return httpx.Response(201, json={})
+    response = await request(configured(make_transport(no_session_id)), "POST", "/api/lesson", json={"goal": "x"})
     assert response.status_code == 502
 
-    def no_delegation(req):
+    def no_delegation_id(req):
         if req.url.path == "/v1/sessions":
-            return httpx.Response(200, json={"id": "s1"})
-        return httpx.Response(200, json={})
-    response = await request(configured(make_transport(no_delegation)), "POST", "/api/lesson", json={"goal":"x"})
-    assert response.status_code == 502
-
-    def bad_json(req):
-        return httpx.Response(200, content=b"not-json")
-    response = await request(configured(make_transport(bad_json)), "POST", "/api/lesson", json={"goal":"x"})
+            return httpx.Response(201, json={"sessionId": "s1"})
+        return httpx.Response(202, json={})
+    response = await request(configured(make_transport(no_delegation_id)), "POST", "/api/lesson", json={"goal": "x"})
     assert response.status_code == 502
 
 
 @pytest.mark.asyncio
-async def test_upstream_http_error_and_health_down():
+async def test_invalid_status_document():
     def handler(req):
-        return httpx.Response(503, json={"error":"unavailable"})
-    app = configured(make_transport(handler))
-    response = await request(app, "POST", "/api/lesson", json={"goal":"x"})
+        if req.url.path == "/v1/sessions":
+            return httpx.Response(201, json={"sessionId": "s1"})
+        if req.url.path.endswith("/delegations"):
+            return httpx.Response(202, json={"delegationId": "d1"})
+        return httpx.Response(200, text="not a valid STATUS document")
+    response = await request(configured(make_transport(handler)), "POST", "/api/lesson", json={"goal": "x"})
     assert response.status_code == 502
-    health = await request(app, "GET", "/api/health")
-    assert health.status_code == 503
 
 
 @pytest.mark.asyncio
-async def test_bad_request_and_health_contract_unknown():
+async def test_renderboard_file_fallback():
+    def handler(req):
+        if req.url.path == "/v1/sessions":
+            return httpx.Response(201, json={"sessionId": "s1"})
+        if req.url.path.endswith("/delegations"):
+            return httpx.Response(202, json={"delegationId": "d1"})
+        if req.url.path.endswith("/STATUS.md"):
+            return httpx.Response(200, text=status_md(html=None))
+        if req.url.path == "/v1/sessions/s1/files/renderboard/pages/page-0.html":
+            return httpx.Response(200, text="<h1>Fetched</h1>")
+        return httpx.Response(404)
+    response = await request(configured(make_transport(handler)), "POST", "/api/lesson", json={"goal": "x"})
+    assert response.status_code == 200
+    assert response.json()["pages"][0]["html"] == "<h1>Fetched</h1>"
+
+
+@pytest.mark.asyncio
+async def test_upstream_http_error_maps_to_502():
+    app = configured(make_transport(lambda req: httpx.Response(503, json={"error": "unavailable"})))
+    response = await request(app, "POST", "/api/lesson", json={"goal": "x"})
+    assert response.status_code == 502
+
+
+@pytest.mark.asyncio
+async def test_bad_request():
     app = configured(make_transport(lambda req: httpx.Response(200, json={})))
-    response = await request(app, "POST", "/api/lesson", content=b"{", headers={"content-type":"application/json"})
+    response = await request(app, "POST", "/api/lesson", content=b"{", headers={"content-type": "application/json"})
     assert response.status_code == 400
     response = await request(app, "POST", "/api/lesson", json={})
     assert response.status_code == 400
-    unknown = create_app(Settings(api_contract="unverified"))
-    response = await request(unknown, "GET", "/api/health")
-    assert response.status_code == 503
-
-
-@pytest.mark.asyncio
-async def test_top_level_pages_shape():
-    def handler(req):
-        if req.url.path == "/v1/sessions":
-            return httpx.Response(200, json={"id": "s2"})
-        if req.url.path.endswith("/delegations"):
-            return httpx.Response(200, json={"id": "d2"})
-        return httpx.Response(200, json={"status": "completed", "pages": [{"html": "<p>Direct</p>"}]})
-    response = await request(configured(make_transport(handler)), "POST", "/api/lesson", json={"goal":"x"})
-    assert response.status_code == 200
-    assert response.json()["pages"] == [{"html": "<p>Direct</p>"}]

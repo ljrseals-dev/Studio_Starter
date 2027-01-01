@@ -1,1 +1,5 @@
 Depends on ljrseals-dev/apple-cider (not vendored). Its license and notices apply to it.
+
+Interax Work API runtime dependency (not vendored): Open-Interaction-Lab/Interax,
+pinned to commit 905e1b61b9755439c98855ca504acc2728f3ee9a. See
+licenses/INTERAX-LICENSE and licenses/SOURCES.md for license provenance.

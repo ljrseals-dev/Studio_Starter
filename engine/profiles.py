@@ -3,14 +3,14 @@ fields describe the specialist's work and ENGINE never executes them."""
 U = "UNRESOLVED"
 RUN, NS = "apple-cider-run", "apple-cider-northstar"
 
-def _p(key, pid, repo, status, lic, entry, entrypoint, wo, scope, dry, ex, safety, note):
+def _p(key, pid, repo, status, lic, entry, entrypoint, wo, scope, dry, ex, safety, note, invariant_notes=None):
     return {"key": key, "id": pid, "repo": repo, "repo_status": status, "license": lic,
             "entry": entry, "entrypoint": entrypoint, "work_order_type": wo,
             "scope_allow_list": scope, "dry_run_command": dry, "execute_command": ex,
             "safety_class": safety, "safety_note": note,
             "review_roles_required": ["review_falsifier", "review_attack_validator"],
             "cider_config": "config/plumb.json", "executables": ["python3"],
-            "invariant_notes": ["Review roles verify; ENGINE never does.", "Evidence handoff is not wired yet."]}
+            "invariant_notes": invariant_notes or ["Review roles verify; ENGINE never does.", "Evidence handoff is not wired yet."]}
 
 PROFILES = [
     _p("maggots", "maggots_v3_local_job", "ljrseals-dev/maggots-v3", "PINNED", "MIT", RUN, "maggots",
@@ -23,9 +23,10 @@ PROFILES = [
        "host_build_run", ["."], NS + " --workspace ../Northstar", NS + " --workspace ../Northstar --execute",
        "container_required", "Not OS isolation; use a disposable container/VM."),
     _p("studio", "studio_starter_text_course", "ljrseals-dev/Studio_Starter", U, "MIT", RUN, "python3 lesson_gateway.py",
-       "text_lesson_gateway_verification", ["lesson_gateway.py", "lesson_index.html", "tests/test_lesson_gateway.py", "STUDIO_GATEWAY.md"],
-       "python3 -m pytest -q tests/test_lesson_gateway.py", "python3 lesson_gateway.py", "local_process",
-       "Loopback-only gateway. Interax delegations-v1 contract remains unverified and fails closed by default."),
+       "text_lesson_gateway_verification", ["lesson_gateway.py", "lesson_index.html", "test_lesson_gateway.py", "STUDIO_GATEWAY.md", "evidence_bridge.py", "cli.py"],
+       "python3 -m pytest -q", "python3 lesson_gateway.py", "local_process",
+       "Loopback-only gateway. Targets Interax Work API 905e1b61b9755439c98855ca504acc2728f3ee9a; optional local evidence uses Apple Cider 5a613ad596a0fb662323187a93a638e64ca7d3ab.",
+       ["Review roles verify; ENGINE never does.", "Evidence is recorded in the pinned local Apple Cider EvidenceStore; no VERIFIED transition is performed."]),
     _p("coding", "coding_agent_team", "ljrseals-dev/Coding-agent", U, U, "apple-cider-agents", "apple-cider-agents",
        "coding_agent_team_run", ["."], U, U, "container_required", "Never auto-applies patches. Use a container/VM."),
 ]

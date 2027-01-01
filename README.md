@@ -30,5 +30,20 @@ The existing authenticated ENGINE gateway remains available as `python3 gateway.
 A separate, isolated FastAPI lesson gateway is documented in
 [`STUDIO_GATEWAY.md`](STUDIO_GATEWAY.md). It runs with
 `python3 lesson_gateway.py` and uses its own `lesson_index.html` renderer.
-The proposed Interax `delegations-v1` API is unverified against the pinned Work
-server and is disabled by default; see the contract-status warning before opting in.
+The lesson gateway targets the verified Interax Work HTTP API at commit
+`905e1b61b9755439c98855ca504acc2728f3ee9a`, polling the session STATUS
+projection for delegation completion. See `STUDIO_GATEWAY.md` for the pinned
+route contract and run instructions.
+
+
+### Optional Apple Cider evidence handoff
+
+The explicit `evidence` command snapshots selected workspace artifacts into a
+content-addressed blob directory and records their SHA-256 hashes in the local
+Apple Cider EvidenceStore. It requires a clean Apple Cider checkout at commit
+`5a613ad596a0fb662323187a93a638e64ca7d3ab` and the environment variables
+`APPLE_CIDER_ROOT`, `APPLE_CIDER_EVIDENCE_DB`, and
+`APPLE_CIDER_EVIDENCE_BLOB_DIR`. See [STUDIO_GATEWAY.md](STUDIO_GATEWAY.md)
+for the exact invocation and limitations. This records evidence identity; it
+does not establish truth, attach review verdicts, or transition a work order
+to `VERIFIED`.
