@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Simulation Studio">
+  <rect width="32" height="32" rx="7" fill="#101311"/>
+  <circle cx="16" cy="16" r="8.25" fill="none" stroke="#93a097" stroke-width="1.75"/>
+  <path d="M16 3.25v4.1M16 24.65v4.1M3.25 16h4.1M24.65 16h4.1" fill="none" stroke="#e7efe9" stroke-width="1.75" stroke-linecap="butt"/>
+  <circle cx="16" cy="16" r="2.15" fill="#e3a34a"/>
+</svg>
