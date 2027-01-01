@@ -47,3 +47,9 @@ Apple Cider EvidenceStore. It requires a clean Apple Cider checkout at commit
 for the exact invocation and limitations. This records evidence identity; it
 does not establish truth, attach review verdicts, or transition a work order
 to `VERIFIED`.
+
+## Run the text-lesson gateway (gateway.py)
+1. In Interax: set INTERAX_TOKEN, run `python -m interax_work.harness` (port 8765).
+2. Here: set the same INTERAX_TOKEN, run `python3 gateway.py`, open http://127.0.0.1:9000.
+
+Test: `python3 test_gateway.py`. No billing, voice, rate limits or HTTPS.
