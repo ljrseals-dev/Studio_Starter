@@ -1,3 +1,15 @@
+# Studio_Starter
+One program: accounts, AI lesson writing and a lesson board. Python 3, no packages.
+
+    export XAI_API_KEY=your-key
+    python3 studio.py        # http://127.0.0.1:9000
+    python3 test_studio.py
+
+Local use only: no billing, rate limits or HTTPS. The safety check does not verify facts.
+
+---
+The sections below describe the older, optional parts of this repository.
+
 # ENGINE
 A facade over apple-cider. Targets commit 5a613ad596a0fb662323187a93a638e64ca7d3ab
 (taken from Northstar PR #12; check it is still current).
