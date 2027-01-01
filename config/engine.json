@@ -125,7 +125,7 @@
   },
   {
    "key": "studio",
-   "id": "studio_starter_interax_gateway",
+   "id": "studio_starter_gateway",
    "repo": "ljrseals-dev/Studio_Starter",
    "repo_status": "PINNED",
    "license": "MIT",

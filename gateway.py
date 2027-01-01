@@ -71,7 +71,7 @@ class Handler(BaseHTTPRequestHandler):
             last = max(found, key=lambda p: (p.get("index", 0), p.get("pageid", 0)))
             self.send(200, {"html": upstream(base + "/files/" + quote(last["html_path"]))})
         except (urllib.error.URLError, OSError, ValueError, KeyError):
-            self.send(502, {"error": "Interax unavailable"})
+            self.send(502, {"error": "Studio_Starter unavailable"})
 
     def do_POST(self):
         try:
@@ -99,7 +99,7 @@ class Handler(BaseHTTPRequestHandler):
             out = upstream(f"/v1/sessions/{quote(sid, safe='')}/delegations", {"goal": goal})
             self.send(202, json.loads(out))
         except (urllib.error.URLError, OSError):
-            self.send(502, {"error": "Interax unavailable"})
+            self.send(502, {"error": "Studio_Starter unavailable"})
         except (ValueError, KeyError, TypeError, AttributeError):
             self.send(400, {"error": "bad request"})
 

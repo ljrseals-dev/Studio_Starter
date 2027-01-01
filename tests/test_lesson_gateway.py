@@ -20,8 +20,8 @@ async def request(app, method, path, **kwargs):
 
 def configured(transport, **overrides):
     values = dict(
-        interax_url="http://interax.test",
-        interax_token="test-token",
+        studio_starter_url="http://interax.test",
+        studio_starter_token="test-token",
         timeout_s=0.15,
         poll_interval_s=0.001,
     )
@@ -50,7 +50,7 @@ async def test_health_ok():
     app = configured(make_transport(lambda req: httpx.Response(200, json={"status": "ready"})))
     response = await request(app, "GET", "/api/health")
     assert response.status_code == 200
-    assert response.json() == {"ok": True, "interax_status": 200}
+    assert response.json() == {"ok": True, "studio_starter_status": 200}
 
 
 @pytest.mark.asyncio

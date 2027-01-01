@@ -27,7 +27,7 @@ PROFILES = [
        "python3 -m pytest -q", "python3 lesson_gateway.py", "local_process",
        "Loopback-only gateway. Targets Interax Work API 905e1b61b9755439c98855ca504acc2728f3ee9a; optional local evidence uses Apple Cider 5a613ad596a0fb662323187a93a638e64ca7d3ab.",
        ["Review roles verify; ENGINE never does.", "Evidence is recorded in the pinned local Apple Cider EvidenceStore; no VERIFIED transition is performed."]),
-    _p("studio", "studio_starter_interax_gateway", "ljrseals-dev/Studio_Starter", "PINNED", "MIT", RUN, "python3 gateway.py",
+    _p("studio", "studio_starter_gateway", "ljrseals-dev/Studio_Starter", "PINNED", "MIT", RUN, "python3 gateway.py",
        "text_lesson_gateway_verification", ["gateway.py", "index.html", "test_gateway.py", "licenses", "NOTICE"],
        "python3 test_gateway.py", "python3 gateway.py", "local_process",
        "Loopback only. Third-party notices in licenses. Voice not included: eot smartturn, barge_in lexicon.",

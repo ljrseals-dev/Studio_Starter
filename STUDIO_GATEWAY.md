@@ -1,4 +1,4 @@
-# Studio Starter — Interax Work lesson gateway
+# Studio Starter — Studio_Starter Work lesson gateway
 
 The lesson gateway is an additive FastAPI service. It preserves the existing
 authenticated SQLite-backed `gateway.py`, login/registration flow, board route,
@@ -7,7 +7,7 @@ port 9001 by default.
 
 ## Verified upstream contract
 
-The adapter targets Interax Work commit
+The adapter targets Studio_Starter Work commit
 `905e1b61b9755439c98855ca504acc2728f3ee9a`.
 
 Verified source files at that commit:
@@ -37,7 +37,7 @@ uses the bearer token from `INTERAX_TOKEN` when provided.
 
 ## Run
 
-Check out the pinned Interax commit above and start its Work service:
+Check out the pinned Studio_Starter commit above and start its Work service:
 
 ```bash
 git checkout 905e1b61b9755439c98855ca504acc2728f3ee9a
@@ -50,7 +50,7 @@ In a second terminal, from Studio_Starter:
 ```bash
 export INTERAX_WORK_URL=http://127.0.0.1:8765
 export INTERAX_TOKEN=YOUR_TOKEN
-# Optional: choose a registered Interax application.
+# Optional: choose a registered Studio_Starter application.
 # export INTERAX_APPLICATION=default
 python -m pip install -r requirements-studio.txt
 python3 lesson_gateway.py
@@ -68,7 +68,7 @@ python -m compileall -q gateway.py lesson_gateway.py cli.py engine test_gateway.
 
 Gateway tests use an in-process HTTPX mock transport. The evidence bridge
 also has a CI integration test that checks out Apple Cider at the pinned
-commit and writes to a temporary local SQLite database. No live Interax
+commit and writes to a temporary local SQLite database. No live Studio_Starter
 server, model provider, or network access is required by the test suite.
 
 ## Security and limits
@@ -106,7 +106,7 @@ python3 cli.py evidence WO-123 --workspace . --artifact build.log --artifact tes
   is recorded in `licenses/SOURCES.md` and refreshed from the pinned commit
   with `bash scripts/fetch_licenses.sh`. No OpenAI Agents SDK or VoiceMem
   code is bundled by this gateway.
-- Voice remains separate. If separately configured in Interax, the requested
+- Voice remains separate. If separately configured in Studio_Starter, the requested
   turn settings are:
 
 ```toml

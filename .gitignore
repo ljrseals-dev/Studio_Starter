@@ -1,6 +1,3 @@
-node_modules/
-.output/
-.vercel/
-.tanstack/
+__pycache__/
+*.db
 .env
-*.log
